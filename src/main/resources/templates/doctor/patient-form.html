@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(#{patient.form.add.title})}"></head>
+<body>
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="main-wrapper">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div class="page-header">
+            <h1 class="page-title" th:text="#{patient.form.add.title}">Add New Patient</h1>
+        </div>
+
+        <div class="form-container">
+            <form th:action="@{/doctor/patients/new}" th:object="${patientDto}" method="post">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label for="fullName" class="form-label"><span th:text="#{patient.form.fullname}">Full Name</span> <span style="color: #FF6B6B;">*</span></label>
+                        <input type="text" class="form-control-custom" id="fullName"
+                               th:field="*{fullName}"
+                               th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid' : ''"
+                               th:placeholder="#{patient.form.fullname.placeholder}">
+                        <div style="color: #FF6B6B; font-size: 13px; margin-top: 4px;" th:if="${#fields.hasErrors('fullName')}"
+                             th:errors="*{fullName}"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="pin" class="form-label"><span th:text="#{patient.form.pin}">PIN</span> <span style="color: #FF6B6B;">*</span></label>
+                        <input type="text" class="form-control-custom" id="pin"
+                               th:field="*{pin}"
+                               th:classappend="${#fields.hasErrors('pin')} ? 'is-invalid' : ''"
+                               th:placeholder="#{patient.form.pin.placeholder}">
+                        <div style="color: #FF6B6B; font-size: 13px; margin-top: 4px;" th:if="${#fields.hasErrors('pin')}"
+                             th:errors="*{pin}"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="dateOfBirth" class="form-label"><span th:text="#{patient.form.dob}">Date of Birth</span> <span style="color: #FF6B6B;">*</span></label>
+                        <input type="date" class="form-control-custom" id="dateOfBirth"
+                               th:field="*{dateOfBirth}"
+                               th:classappend="${#fields.hasErrors('dateOfBirth')} ? 'is-invalid' : ''">
+                        <div style="color: #FF6B6B; font-size: 13px; margin-top: 4px;" th:if="${#fields.hasErrors('dateOfBirth')}"
+                             th:errors="*{dateOfBirth}"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="gender" class="form-label"><span th:text="#{patient.form.gender}">Gender</span> <span style="color: #FF6B6B;">*</span></label>
+                        <select class="form-control-custom" id="gender" th:field="*{gender}"
+                                th:classappend="${#fields.hasErrors('gender')} ? 'is-invalid' : ''">
+                            <option value="">Select Gender</option>
+                            <option th:each="gender : ${genders}"
+                                    th:value="${gender}"
+                                    th:text="${gender}"></option>
+                        </select>
+                        <div style="color: #FF6B6B; font-size: 13px; margin-top: 4px;" th:if="${#fields.hasErrors('gender')}"
+                             th:errors="*{gender}"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phoneNumber" class="form-label" th:text="#{patient.form.phone}">Phone Number</label>
+                        <input type="text" class="form-control-custom" id="phoneNumber"
+                               th:field="*{phoneNumber}"
+                               th:classappend="${#fields.hasErrors('phoneNumber')} ? 'is-invalid' : ''"
+                               th:placeholder="#{patient.form.phone.placeholder}">
+                        <div style="color: #FF6B6B; font-size: 13px; margin-top: 4px;" th:if="${#fields.hasErrors('phoneNumber')}"
+                             th:errors="*{phoneNumber}"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="address" class="form-label" th:text="#{patient.form.address}">Address</label>
+                        <input type="text" class="form-control-custom" id="address"
+                               th:field="*{address}"
+                               th:classappend="${#fields.hasErrors('address')} ? 'is-invalid' : ''"
+                               th:placeholder="#{patient.form.address.placeholder}">
+                        <div style="color: #FF6B6B; font-size: 13px; margin-top: 4px;" th:if="${#fields.hasErrors('address')}"
+                             th:errors="*{address}"></div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary-custom">
+                        <i class="fas fa-plus"></i>
+                        <span th:text="#{patient.form.create}">Create Patient</span>
+                    </button>
+                    <a href="/doctor/patients" class="btn-secondary-custom">
+                        <i class="fas fa-times"></i>
+                        <span th:text="#{patient.form.cancel}">Cancel</span>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(#{doctors.title})}"></head>
+<body>
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="main-wrapper">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div class="page-header">
+            <h1 class="page-title" th:text="#{doctors.title}">Doctors</h1>
+            <a href="/admin/doctors/new" class="btn-primary-custom">
+                <i class="fas fa-plus"></i>
+                <span th:text="#{doctors.add}">Add Doctor</span>
+            </a>
+        </div>
+
+        <div class="cards-grid">
+            <div th:each="doctor : ${doctors}" class="doctor-card">
+                <div class="card-menu dropdown">
+                    <button class="menu-dots" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-ellipsis-v"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a class="dropdown-item" th:href="@{/admin/doctors/edit/{id}(id=${doctor.id})}">
+                                <i class="fas fa-edit"></i> <span th:text="#{doctors.edit}">Edit</span>
+                            </a>
+                        </li>
+                        <li>
+                            <form th:action="@{/admin/doctors/toggle/{id}(id=${doctor.id})}" method="post" class="m-0">
+                                <button type="submit" class="dropdown-item"
+                                        th:text="${doctor.enabled} ? #{doctors.disable} : #{doctors.enable}"
+                                        style="border: none; background: none; width: 100%; text-align: left;">
+                                    <i class="fas fa-power-off"></i>
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+                <div class="doctor-avatar" th:text="${doctor.fullName != null ? doctor.fullName.substring(0,1).toUpperCase() : 'D'}">D</div>
+                <div class="doctor-name" th:text="${doctor.fullName}">Doctor Name</div>
+                <div class="doctor-specialty" th:text="${doctor.role}">Specialty</div>
+                <div class="doctor-location">
+                    <i class="fas fa-map-marker-alt location-icon"></i>
+                    <span th:text="${doctor.username}">Username</span>
+                </div>
+                <div style="margin-top: 12px;">
+                    <span class="status-badge"
+                          th:classappend="${doctor.enabled} ? 'status-active' : 'status-inactive'"
+                          th:text="${doctor.enabled} ? #{doctors.active} : #{doctors.inactive}">Active</span>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${#lists.isEmpty(doctors)}" style="text-align: center; padding: 60px 20px;">
+            <i class="fas fa-user-md" style="font-size: 64px; color: var(--text-light); margin-bottom: 16px;"></i>
+            <p style="color: var(--text-gray); font-size: 16px;" th:text="#{doctors.not.found}">No doctors found</p>
+        </div>
+    </main>
+
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

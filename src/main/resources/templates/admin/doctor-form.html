@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${isEdit} ? #{doctor.form.edit.title} : #{doctor.form.add.title})}"></head>
+<body>
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="main-wrapper">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div class="page-header">
+            <h1 class="page-title" th:text="${isEdit} ? #{doctor.form.edit.title} : #{doctor.form.add.title}">Add Doctor</h1>
+        </div>
+
+        <div class="form-container">
+            <form th:action="${isEdit} ? @{/admin/doctors/edit/{id}(id=${userDto.id})} : @{/admin/doctors/new}"
+                  th:object="${userDto}" method="post">
+                <div class="form-group">
+                    <label for="username" class="form-label"><span th:text="#{doctor.form.username}">Username</span> <span style="color: #FF6B6B;" th:text="#{doctor.form.required}">*</span></label>
+                    <input type="text" class="form-control-custom" id="username"
+                           th:field="*{username}"
+                           th:classappend="${#fields.hasErrors('username')} ? 'is-invalid' : ''"
+                           th:placeholder="#{doctor.form.username.placeholder}">
+                    <div style="color: #FF6B6B; font-size: 13px; margin-top: 4px;" th:if="${#fields.hasErrors('username')}"
+                         th:errors="*{username}"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">
+                        <span th:text="#{doctor.form.password}">Password</span>
+                        <span th:if="${!isEdit}" style="color: #FF6B6B;" th:text="#{doctor.form.required}">*</span>
+                        <span th:if="${isEdit}" style="color: var(--text-light); font-size: 13px;">(<span th:text="#{doctor.form.password.keep}">leave blank to keep current</span>)</span>
+                    </label>
+                    <input type="password" class="form-control-custom" id="password"
+                           th:field="*{password}"
+                           th:classappend="${#fields.hasErrors('password')} ? 'is-invalid' : ''"
+                           th:placeholder="#{doctor.form.password.placeholder}">
+                    <div style="color: #FF6B6B; font-size: 13px; margin-top: 4px;" th:if="${#fields.hasErrors('password')}"
+                         th:errors="*{password}"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="fullName" class="form-label"><span th:text="#{doctor.form.fullname}">Full Name</span> <span style="color: #FF6B6B;" th:text="#{doctor.form.required}">*</span></label>
+                    <input type="text" class="form-control-custom" id="fullName"
+                           th:field="*{fullName}"
+                           th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid' : ''"
+                           th:placeholder="#{doctor.form.fullname.placeholder}">
+                    <div style="color: #FF6B6B; font-size: 13px; margin-top: 4px;" th:if="${#fields.hasErrors('fullName')}"
+                         th:errors="*{fullName}"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="role" class="form-label"><span th:text="#{doctor.form.role}">Role</span> <span style="color: #FF6B6B;" th:text="#{doctor.form.required}">*</span></label>
+                    <select class="form-control-custom" id="role" th:field="*{role}"
+                            th:classappend="${#fields.hasErrors('role')} ? 'is-invalid' : ''">
+                        <option value="" th:text="#{doctor.form.role.select}">Select Role</option>
+                        <option th:each="role : ${roles}"
+                                th:value="${role}"
+                                th:text="${role}"></option>
+                    </select>
+                    <div style="color: #FF6B6B; font-size: 13px; margin-top: 4px;" th:if="${#fields.hasErrors('role')}"
+                         th:errors="*{role}"></div>
+                </div>
+
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="enabled" th:field="*{enabled}"
+                               style="width: 18px; height: 18px; cursor: pointer;">
+                        <span class="form-label" style="margin: 0;" th:text="#{doctor.form.enabled}">Enabled</span>
+                    </label>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary-custom">
+                        <i th:class="${isEdit} ? 'fas fa-save' : 'fas fa-plus'"></i>
+                        <span th:text="${isEdit} ? #{doctor.form.update} : #{doctor.form.create}">Create</span>
+                    </button>
+                    <a href="/admin/doctors" class="btn-secondary-custom">
+                        <i class="fas fa-times"></i>
+                        <span th:text="#{doctor.form.cancel}">Cancel</span>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>
+
+
