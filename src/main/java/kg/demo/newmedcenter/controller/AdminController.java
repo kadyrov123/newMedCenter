@@ -1,12 +1,15 @@
 package kg.demo.newmedcenter.controller;
 
 import jakarta.validation.Valid;
+import kg.demo.newmedcenter.dto.MedicationDto;
 import kg.demo.newmedcenter.dto.PasswordChangeDto;
 import kg.demo.newmedcenter.dto.UserDto;
 import kg.demo.newmedcenter.entity.DiseaseRecord;
+import kg.demo.newmedcenter.entity.Medication;
 import kg.demo.newmedcenter.entity.Patient;
 import kg.demo.newmedcenter.entity.User;
 import kg.demo.newmedcenter.service.DiseaseRecordService;
+import kg.demo.newmedcenter.service.MedicationService;
 import kg.demo.newmedcenter.service.PatientService;
 import kg.demo.newmedcenter.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +36,7 @@ public class AdminController {
     private final UserService userService;
     private final PatientService patientService;
     private final DiseaseRecordService diseaseRecordService;
+    private final MedicationService medicationService;
     private final MessageSource messageSource;
 
     @GetMapping("/doctors")
@@ -173,5 +177,98 @@ public class AdminController {
             model.addAttribute("errorMessage", e.getMessage());
             return "admin/change-password";
         }
+    }
+
+    // ========== MEDICATION MANAGEMENT ==========
+
+    @GetMapping("/medications")
+    public String listMedications(@RequestParam(defaultValue = "0") int page,
+                                   @RequestParam(defaultValue = "10") int size,
+                                   @RequestParam(required = false) String search,
+                                   Model model) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("name").ascending());
+        Page<Medication> medicationsPage;
+
+        if (search != null && !search.trim().isEmpty()) {
+            medicationsPage = medicationService.searchMedications(search, pageable);
+            model.addAttribute("search", search);
+        } else {
+            medicationsPage = medicationService.getAllMedicationsPaginated(pageable);
+        }
+
+        model.addAttribute("medicationsPage", medicationsPage);
+        return "admin/medications-list";
+    }
+
+    @GetMapping("/medications/new")
+    public String showCreateMedicationForm(Model model) {
+        model.addAttribute("medicationDto", new MedicationDto());
+        model.addAttribute("isEdit", false);
+        return "admin/medication-form";
+    }
+
+    @PostMapping("/medications/new")
+    public String createMedication(@Valid @ModelAttribute MedicationDto medicationDto,
+                                   BindingResult bindingResult,
+                                   Model model,
+                                   RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("isEdit", false);
+            return "admin/medication-form";
+        }
+
+        try {
+            medicationService.createMedication(medicationDto);
+            String message = messageSource.getMessage("success.medication.created", null, LocaleContextHolder.getLocale());
+            redirectAttributes.addFlashAttribute("successMessage", message);
+            return "redirect:/admin/medications";
+        } catch (Exception e) {
+            model.addAttribute("errorMessage", e.getMessage());
+            model.addAttribute("isEdit", false);
+            return "admin/medication-form";
+        }
+    }
+
+    @GetMapping("/medications/edit/{id}")
+    public String showEditMedicationForm(@PathVariable Long id, Model model) {
+        Medication medication = medicationService.findById(id);
+        model.addAttribute("medicationDto", medicationService.convertToDto(medication));
+        model.addAttribute("isEdit", true);
+        return "admin/medication-form";
+    }
+
+    @PostMapping("/medications/edit/{id}")
+    public String updateMedication(@PathVariable Long id,
+                                   @Valid @ModelAttribute MedicationDto medicationDto,
+                                   BindingResult bindingResult,
+                                   Model model,
+                                   RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("isEdit", true);
+            return "admin/medication-form";
+        }
+
+        try {
+            medicationService.updateMedication(id, medicationDto);
+            String message = messageSource.getMessage("success.medication.updated", null, LocaleContextHolder.getLocale());
+            redirectAttributes.addFlashAttribute("successMessage", message);
+            return "redirect:/admin/medications";
+        } catch (Exception e) {
+            model.addAttribute("errorMessage", e.getMessage());
+            model.addAttribute("isEdit", true);
+            return "admin/medication-form";
+        }
+    }
+
+    @PostMapping("/medications/delete/{id}")
+    public String deleteMedication(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            medicationService.deleteMedication(id);
+            String message = messageSource.getMessage("success.medication.deleted", null, LocaleContextHolder.getLocale());
+            redirectAttributes.addFlashAttribute("successMessage", message);
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/admin/medications";
     }
 }

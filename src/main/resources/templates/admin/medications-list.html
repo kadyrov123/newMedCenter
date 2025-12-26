@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(#{medications.title})}"></head>
+<body>
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="main-wrapper">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div class="page-header">
+            <h1 class="page-title" th:text="#{medications.title}">Medications</h1>
+            <div style="display: flex; gap: 12px;">
+                <form method="get" th:action="@{/admin/medications}" style="margin: 0;">
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text"
+                               name="search"
+                               th:value="${search}"
+                               placeholder="Поиск препаратов..."
+                               class="form-control"
+                               style="min-width: 250px;">
+                        <button type="submit" class="btn-secondary-custom">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </form>
+                <a href="/admin/medications/new" class="btn-primary-custom">
+                    <i class="fas fa-plus"></i>
+                    <span th:text="#{medications.add}">Add Medication</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="table-container" th:if="${!medicationsPage.isEmpty()}">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th style="width: 5%;">ID</th>
+                        <th style="width: 35%;">
+                            <i class="fas fa-pills"></i> <span th:text="#{medications.name}">Name</span>
+                        </th>
+                        <th style="width: 15%;">
+                            <i class="fas fa-boxes"></i> <span th:text="#{medications.quantity}">Quantity</span>
+                        </th>
+                        <th style="width: 30%;">
+                            <i class="fas fa-info-circle"></i> <span th:text="#{medications.description}">Description</span>
+                        </th>
+                        <th style="width: 15%; text-align: center;">
+                            <i class="fas fa-cog"></i> <span th:text="#{medications.actions}">Actions</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="medication : ${medicationsPage.content}">
+                        <td th:text="${medication.id}">1</td>
+                        <td>
+                            <strong th:text="${medication.name}">Aspirin</strong>
+                        </td>
+                        <td>
+                            <span class="quantity-badge"
+                                  th:classappend="${medication.quantity <= 10} ? 'quantity-low' : (${medication.quantity <= 50} ? 'quantity-medium' : 'quantity-high')"
+                                  th:text="${medication.quantity}">100</span>
+                        </td>
+                        <td>
+                            <span th:text="${medication.description != null && !medication.description.isEmpty()} ? ${medication.description} : '-'"
+                                  style="color: var(--text-gray); font-size: 14px;">Description</span>
+                        </td>
+                        <td style="text-align: center;">
+                            <div style="display: inline-flex; gap: 8px;">
+                                <a th:href="@{/admin/medications/edit/{id}(id=${medication.id})}"
+                                   class="btn-icon-custom btn-icon-edit"
+                                   th:title="#{medications.edit}">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <form th:action="@{/admin/medications/delete/{id}(id=${medication.id})}"
+                                      method="post"
+                                      style="margin: 0; display: inline;"
+                                      onsubmit="return confirm('Вы уверены, что хотите удалить этот препарат?');">
+                                    <button type="submit"
+                                            class="btn-icon-custom btn-icon-delete"
+                                            th:title="#{medications.delete}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Pagination -->
+            <div class="pagination-container" th:if="${medicationsPage.totalPages > 1}">
+                <div class="pagination-info">
+                    <span th:text="#{medications.showing(${medicationsPage.number * medicationsPage.size + 1},
+                                                         ${medicationsPage.number * medicationsPage.size + medicationsPage.numberOfElements},
+                                                         ${medicationsPage.totalElements})}">
+                        Showing 1 to 10 of 50
+                    </span>
+                </div>
+                <div class="pagination">
+                    <a th:if="${medicationsPage.number > 0}"
+                       th:href="@{/admin/medications(page=${medicationsPage.number - 1}, size=${medicationsPage.size}, search=${search})}"
+                       class="pagination-link">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+
+                    <span th:each="i : ${#numbers.sequence(0, medicationsPage.totalPages - 1)}"
+                          th:if="${i >= medicationsPage.number - 2 && i <= medicationsPage.number + 2}">
+                        <a th:href="@{/admin/medications(page=${i}, size=${medicationsPage.size}, search=${search})}"
+                           th:text="${i + 1}"
+                           th:classappend="${i == medicationsPage.number} ? 'active' : ''"
+                           class="pagination-link">1</a>
+                    </span>
+
+                    <a th:if="${medicationsPage.number < medicationsPage.totalPages - 1}"
+                       th:href="@{/admin/medications(page=${medicationsPage.number + 1}, size=${medicationsPage.size}, search=${search})}"
+                       class="pagination-link">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${medicationsPage.isEmpty()}" style="text-align: center; padding: 60px 20px;">
+            <i class="fas fa-pills" style="font-size: 64px; color: var(--text-light); margin-bottom: 16px;"></i>
+            <p style="color: var(--text-gray); font-size: 16px;" th:text="#{medications.not.found}">No medications found</p>
+            <a href="/admin/medications/new" class="btn-primary-custom" style="margin-top: 20px;">
+                <i class="fas fa-plus"></i>
+                <span th:text="#{medications.add.first}">Add First Medication</span>
+            </a>
+        </div>
+    </main>
+
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+
+    <style>
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .custom-table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .custom-table th {
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .custom-table td {
+            padding: 16px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .custom-table tbody tr:hover {
+            background-color: #f8f9ff;
+        }
+
+        .quantity-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .quantity-low {
+            background-color: #fee;
+            color: #c00;
+        }
+
+        .quantity-medium {
+            background-color: #ffeaa7;
+            color: #d63031;
+        }
+
+        .quantity-high {
+            background-color: #dfe6e9;
+            color: #00b894;
+        }
+
+        .btn-icon-custom {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .btn-icon-edit {
+            background-color: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .btn-icon-edit:hover {
+            background-color: #1976d2;
+            color: white;
+        }
+
+        .btn-icon-delete {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+
+        .btn-icon-delete:hover {
+            background-color: #c62828;
+            color: white;
+        }
+
+        .pagination-container {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .pagination {
+            display: flex;
+            gap: 8px;
+        }
+
+        .pagination-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 36px;
+            height: 36px;
+            padding: 0 12px;
+            border-radius: 8px;
+            background-color: white;
+            border: 1px solid #e0e0e0;
+            color: #666;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .pagination-link:hover {
+            background-color: #f5f5f5;
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .pagination-link.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+    </style>
+</body>
+</html>

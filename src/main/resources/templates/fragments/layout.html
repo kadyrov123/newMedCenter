@@ -61,6 +61,12 @@
                         <span th:text="#{nav.patients}">Patients</span>
                     </a>
                 </li>
+                <li class="sidebar-item" sec:authorize="hasRole('ADMIN')">
+                    <a href="/admin/medications" class="sidebar-link" data-page="/admin/medications">
+                        <i class="sidebar-icon fas fa-pills"></i>
+                        <span th:text="#{nav.medications}">Medications</span>
+                    </a>
+                </li>
                 <li class="sidebar-item" sec:authorize="hasRole('DOCTOR')">
                     <a href="/doctor/patients" class="sidebar-link" data-page="/doctor/patients">
                         <i class="sidebar-icon fas fa-users"></i>
