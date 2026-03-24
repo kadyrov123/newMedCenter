@@ -8,6 +8,8 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
 </head>
 <body>
     <!-- Top Navbar -->
@@ -68,9 +70,21 @@
                     </a>
                 </li>
                 <li class="sidebar-item" sec:authorize="hasRole('DOCTOR')">
-                    <a href="/doctor/patients" class="sidebar-link" data-page="/doctor/patients">
+                    <a href="/doctor/medical-history/patients" class="sidebar-link" data-page="/doctor/medical-history">
+                        <i class="sidebar-icon fas fa-clipboard-list"></i>
+                        <span th:text="#{nav.medical.history}">Medical History</span>
+                    </a>
+                </li>
+                <li class="sidebar-item" sec:authorize="hasRole('NURSE')">
+                    <a href="/nurse/patients" class="sidebar-link" data-page="/nurse/patients">
                         <i class="sidebar-icon fas fa-users"></i>
                         <span th:text="#{nav.patients}">Patients</span>
+                    </a>
+                </li>
+                <li class="sidebar-item" sec:authorize="hasRole('NURSE')">
+                    <a href="/nurse/round" class="sidebar-link" data-page="/nurse/round">
+                        <i class="sidebar-icon fas fa-check-circle"></i>
+                        <span th:text="#{nav.nurse.round}">Round</span>
                     </a>
                 </li>
             </ul>

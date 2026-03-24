@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(#{medicalhistory.title})}"></head>
+<body>
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="main-wrapper">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+            <a href="/doctor/medical-history/patients" class="btn-secondary-custom">
+                <i class="fas fa-arrow-left"></i>
+                <span th:text="#{medicalhistory.back.patients}">Назад к пациентам</span>
+            </a>
+            <a th:href="@{/doctor/medical-history/patients/{id}/new(id=${patient.id})}" class="btn-primary-custom">
+                <i class="fas fa-plus"></i>
+                <span th:text="#{medicalhistory.add}">Добавить историю</span>
+            </a>
+        </div>
+
+        <!-- Карточка пациента -->
+        <div style="background: white; border-radius: 12px; padding: 24px; box-shadow: var(--card-shadow); margin-bottom: 24px;">
+            <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px;">
+                <div class="doctor-avatar" style="width: 60px; height: 60px; font-size: 24px;"
+                     th:text="${patient.fullName != null ? patient.fullName.substring(0,1).toUpperCase() : 'P'}">P</div>
+                <div>
+                    <h3 style="margin: 0 0 4px 0; color: var(--text-dark);" th:text="${patient.fullName}">Имя пациента</h3>
+                    <p style="margin: 0; color: var(--text-gray); font-size: 14px;">
+                        <i class="fas fa-id-card"></i> <span th:text="#{patients.pin}">ПИН</span>: <span th:text="${patient.pin}"></span>
+                    </p>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+                <div>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-light);" th:text="#{patients.dob}">Дата рождения</p>
+                    <p style="margin: 4px 0 0 0; font-weight: 500;" th:text="${#temporals.format(patient.dateOfBirth, 'yyyy-MM-dd')}">1990-01-01</p>
+                </div>
+                <div>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-light);" th:text="#{patients.gender}">Пол</p>
+                    <p style="margin: 4px 0 0 0; font-weight: 500;" th:text="${patient.gender}">MALE</p>
+                </div>
+                <div>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-light);" th:text="#{patients.phone}">Телефон</p>
+                    <p style="margin: 4px 0 0 0; font-weight: 500;" th:text="${patient.phoneNumber}">+1234567890</p>
+                </div>
+                <div th:if="${patient.address}">
+                    <p style="margin: 0; font-size: 13px; color: var(--text-light);" th:text="#{patients.address}">Адрес</p>
+                    <p style="margin: 4px 0 0 0; font-weight: 500;" th:text="${patient.address}">Адрес</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Список историй болезни -->
+        <div style="background: white; border-radius: 12px; padding: 24px; box-shadow: var(--card-shadow);">
+            <h4 style="margin: 0 0 24px 0; color: var(--text-dark); font-size: 18px;">
+                <i class="fas fa-clipboard-list"></i> <span th:text="#{medicalhistory.list}">Истории болезни</span>
+            </h4>
+
+            <div th:if="${#lists.isEmpty(histories)}" style="text-align: center; padding: 60px 20px;">
+                <i class="fas fa-clipboard-list" style="font-size: 64px; color: var(--text-light); margin-bottom: 16px;"></i>
+                <p style="color: var(--text-gray); font-size: 16px; margin: 0;" th:text="#{medicalhistory.not.found}">Истории болезни не найдены</p>
+            </div>
+
+            <div th:unless="${#lists.isEmpty(histories)}">
+                <div th:each="history : ${histories}"
+                     style="border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 20px; overflow: hidden;">
+
+                    <!-- Шапка записи: период, врач, кнопки -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: var(--main-bg); border-bottom: 1px solid var(--border-color);">
+                        <div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap;">
+                            <div>
+                                <p style="margin: 0; font-size: 12px; color: var(--text-light); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;"
+                                   th:text="#{medicalhistory.period}">Период лечения</p>
+                                <p style="margin: 4px 0 0 0; font-weight: 700; color: var(--primary-blue); font-size: 15px;">
+                                    <i class="fas fa-calendar-alt" style="margin-right: 4px;"></i>
+                                    <span th:text="${#temporals.format(history.startDate, 'dd.MM.yyyy')}">01.01.2024</span>
+                                    &nbsp;—&nbsp;
+                                    <span th:text="${#temporals.format(history.endDate, 'dd.MM.yyyy')}">10.01.2024</span>
+                                </p>
+                            </div>
+                            <div>
+                                <p style="margin: 0; font-size: 12px; color: var(--text-light); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;"
+                                   th:text="#{medicalhistory.doctor}">Врач</p>
+                                <p style="margin: 4px 0 0 0; font-weight: 500; color: var(--text-dark);">
+                                    <i class="fas fa-user-md" style="margin-right: 4px; color: var(--text-gray);"></i>
+                                    <span th:text="${history.doctor.fullName}">Имя врача</span>
+                                </p>
+                            </div>
+                            <div th:if="${history.diagnosis}">
+                                <p style="margin: 0; font-size: 12px; color: var(--text-light); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;"
+                                   th:text="#{medicalhistory.diagnosis}">Диагноз</p>
+                                <p style="margin: 4px 0 0 0; font-weight: 500; color: var(--text-dark);" th:text="${history.diagnosis}">Диагноз</p>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 8px; flex-shrink: 0;">
+                            <a th:href="@{/doctor/medical-history/{id}/pdf(id=${history.id})}"
+                               class="btn-secondary-custom" style="padding: 6px 14px; font-size: 13px;"
+                               target="_blank">
+                                <i class="fas fa-file-pdf"></i> <span th:text="#{medicalhistory.pdf}">Скачать PDF</span>
+                            </a>
+                            <a th:href="@{/doctor/medical-history/{id}/edit(id=${history.id})}"
+                               class="btn-secondary-custom" style="padding: 6px 14px; font-size: 13px;">
+                                <i class="fas fa-edit"></i> <span th:text="#{common.edit}">Редактировать</span>
+                            </a>
+                            <form th:action="@{/doctor/medical-history/{id}/delete(id=${history.id})}" method="post" style="margin: 0;">
+                                <button type="submit" class="btn-secondary-custom"
+                                        style="padding: 6px 14px; font-size: 13px; color: #e53e3e; border-color: #e53e3e;"
+                                        onclick="return confirm('Вы уверены?')">
+                                    <i class="fas fa-trash"></i> <span th:text="#{common.delete}">Удалить</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Тело записи -->
+                    <div style="padding: 20px;">
+
+                        <!-- Примечания -->
+                        <div th:if="${history.notes}"
+                             style="margin-bottom: 20px; padding: 12px 16px; background: #fffbeb; border-left: 3px solid #f59e0b; border-radius: 0 6px 6px 0;">
+                            <p style="margin: 0; font-size: 13px; color: #92400e; font-weight: 600; margin-bottom: 4px;"
+                               th:text="#{medicalhistory.notes}">Примечания</p>
+                            <p style="margin: 0; color: #78350f; font-size: 14px;" th:text="${history.notes}">Примечания</p>
+                        </div>
+
+                        <!-- Таблица препаратов -->
+                        <div th:if="${not #lists.isEmpty(history.medications)}">
+                            <p style="margin: 0 0 12px 0; font-size: 13px; color: var(--text-light); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;"
+                               th:text="#{medicalhistory.medications}">Назначенные препараты</p>
+                            <div style="overflow-x: auto;">
+                                <table class="custom-table" style="border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden;">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 36px; text-align: center;">#</th>
+                                            <th th:text="#{medicalhistory.medication.name}">Препарат</th>
+                                            <th th:text="#{medicalhistory.frequency}">Кратность</th>
+                                            <th th:text="#{medicalhistory.dates}">Даты введения</th>
+                                            <th style="width: 48px;"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="med, iterStat : ${history.medications}">
+                                            <td style="text-align: center; color: var(--text-light); font-size: 13px;"
+                                                th:text="${iterStat.count}">1</td>
+                                            <td style="font-weight: 500;" th:text="${med.medication.name}">Препарат</td>
+                                            <td th:text="${med.frequency}">2 раза в день</td>
+                                            <td>
+                                                <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                                    <span th:each="schedule : ${med.schedules}"
+                                                          style="display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; background: rgba(0,168,232,0.1); color: var(--primary-blue);"
+                                                          th:text="${#temporals.format(schedule.scheduleDate, 'dd.MM')}">01.01</span>
+                                                    <span th:if="${#lists.isEmpty(med.schedules)}"
+                                                          style="font-size: 13px; color: var(--text-light);">—</span>
+                                                </div>
+                                            </td>
+                                            <td style="text-align: center;">
+                                                <div class="med-info-wrapper">
+                                                    <i class="fas fa-info-circle med-info-icon"></i>
+                                                    <div class="med-info-tooltip">
+                                                        <p class="med-info-tooltip-name" th:text="${med.medication.name}">Препарат</p>
+                                                        <div class="med-info-tooltip-row">
+                                                            <span class="med-info-tooltip-label" th:text="#{medicalhistory.frequency}">Кратность</span>
+                                                            <span th:text="${med.frequency}">2 раза в день</span>
+                                                        </div>
+                                                        <div class="med-info-tooltip-row" th:if="${med.description}">
+                                                            <span class="med-info-tooltip-label" th:text="#{medicalhistory.description}">Описание</span>
+                                                            <span th:text="${med.description}">Описание</span>
+                                                        </div>
+                                                        <div class="med-info-tooltip-row" th:if="${not #lists.isEmpty(med.schedules)}">
+                                                            <span class="med-info-tooltip-label" th:text="#{medicalhistory.dates}">Даты</span>
+                                                            <span th:text="${#strings.listJoin(med.schedules.![#temporals.format(scheduleDate,'dd.MM')], ', ')}">01.01, 02.01</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div th:if="${#lists.isEmpty(history.medications)}"
+                             style="text-align: center; padding: 24px; color: var(--text-light);">
+                            <i class="fas fa-pills" style="font-size: 28px; margin-bottom: 8px; display: block;"></i>
+                            <span style="font-size: 14px;" th:text="#{medicalhistory.no.medications}">Нет добавленных препаратов</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+
+    <style>
+        .med-info-wrapper {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .med-info-icon {
+            color: var(--text-light);
+            font-size: 16px;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .med-info-wrapper:hover .med-info-icon {
+            color: var(--primary-blue);
+        }
+
+        .med-info-tooltip {
+            display: none;
+            position: absolute;
+            right: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            margin-right: 10px;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 14px 16px;
+            min-width: 220px;
+            max-width: 300px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+            z-index: 100;
+        }
+
+        .med-info-tooltip::after {
+            content: '';
+            position: absolute;
+            right: -6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 10px;
+            height: 10px;
+            background: white;
+            border-right: 1px solid var(--border-color);
+            border-top: 1px solid var(--border-color);
+            transform: translateY(-50%) rotate(45deg);
+        }
+
+        .med-info-wrapper:hover .med-info-tooltip {
+            display: block;
+        }
+
+        .med-info-tooltip-name {
+            margin: 0 0 10px 0;
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-dark);
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .med-info-tooltip-row {
+            display: flex;
+            flex-direction: column;
+            margin-top: 8px;
+            font-size: 13px;
+            color: var(--text-dark);
+        }
+
+        .med-info-tooltip-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--text-light);
+            margin-bottom: 2px;
+        }
+    </style>
+</body>
+</html>

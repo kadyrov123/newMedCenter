@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(#{medicalhistory.patients.title})}"></head>
+<body>
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="main-wrapper">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div class="page-header">
+            <h1 class="page-title" th:text="#{medicalhistory.patients.title}">История болезни - Пациенты</h1>
+            <a href="/doctor/patients/new" class="btn-primary-custom">
+                <i class="fas fa-plus"></i>
+                <span th:text="#{patients.add}">Добавить пациента</span>
+            </a>
+        </div>
+
+        <div class="search-box" style="margin-bottom: 32px;">
+            <form method="get" action="/doctor/medical-history/patients" style="display: flex; gap: 12px;">
+                <div style="position: relative; flex: 1; max-width: 500px;">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" class="search-input" name="search"
+                           th:value="${search}"
+                           th:placeholder="#{patients.search}">
+                </div>
+                <button type="submit" class="btn-primary-custom">
+                    <i class="fas fa-search"></i>
+                    <span th:text="#{patients.search.button}">Поиск</span>
+                </button>
+            </form>
+        </div>
+
+        <div class="table-container">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th th:text="#{patients.id}">ID</th>
+                        <th th:text="#{patients.fullname}">ФИО</th>
+                        <th th:text="#{patients.pin}">ПИН</th>
+                        <th th:text="#{patients.dob}">Дата рождения</th>
+                        <th th:text="#{patients.gender}">Пол</th>
+                        <th th:text="#{patients.phone}">Телефон</th>
+                        <th th:text="#{patients.actions}">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="patient : ${patients}">
+                        <td th:text="${patient.id}">1</td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <div class="doctor-avatar" style="width: 40px; height: 40px; font-size: 16px;"
+                                     th:text="${patient.fullName != null ? patient.fullName.substring(0,1).toUpperCase() : 'P'}">P</div>
+                                <span style="font-weight: 500;" th:text="${patient.fullName}">Имя пациента</span>
+                            </div>
+                        </td>
+                        <td th:text="${patient.pin}">123456789</td>
+                        <td th:text="${#temporals.format(patient.dateOfBirth, 'yyyy-MM-dd')}">1990-01-01</td>
+                        <td th:text="${patient.gender}">MALE</td>
+                        <td th:text="${patient.phoneNumber}">+1234567890</td>
+                        <td>
+                            <div style="display: flex; gap: 8px;">
+                                <a th:href="@{/doctor/medical-history/patients/{id}(id=${patient.id})}"
+                                   class="btn-primary-custom" style="padding: 6px 14px; font-size: 13px;">
+                                    <i class="fas fa-clipboard-list"></i> <span th:text="#{medicalhistory.view}">Просмотр</span>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(patients)}">
+                        <td colspan="7" style="text-align: center; padding: 40px; color: var(--text-gray);">
+                            <i class="fas fa-users" style="font-size: 48px; color: var(--text-light); margin-bottom: 12px; display: block;"></i>
+                            <span th:text="#{patients.not.found}">Пациенты не найдены</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div th:if="${patientsPage.totalPages > 1}" class="pagination-container">
+                <button class="pagination-btn"
+                        th:disabled="${patientsPage.first}"
+                        th:onclick="'window.location.href=\'' + @{/doctor/medical-history/patients(page=${patientsPage.number - 1}, size=${patientsPage.size}, search=${search})} + '\''">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <button th:each="i : ${#numbers.sequence(0, patientsPage.totalPages - 1)}"
+                        class="pagination-btn"
+                        th:classappend="${i == patientsPage.number} ? 'active'"
+                        th:text="${i + 1}"
+                        th:onclick="'window.location.href=\'' + @{/doctor/medical-history/patients(page=${i}, size=${patientsPage.size}, search=${search})} + '\''">1</button>
+                <button class="pagination-btn"
+                        th:disabled="${patientsPage.last}"
+                        th:onclick="'window.location.href=\'' + @{/doctor/medical-history/patients(page=${patientsPage.number + 1}, size=${patientsPage.size}, search=${search})} + '\''">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

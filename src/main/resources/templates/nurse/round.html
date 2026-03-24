@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="fragments/layout :: head(#{nav.nurse.round})"></head>
+<body>
+    <nav th:replace="fragments/layout :: navbar"></nav>
+    <aside th:replace="fragments/layout :: sidebar"></aside>
+
+    <main class="main-wrapper">
+        <div class="page-header">
+            <div class="header-left">
+                <h1 th:text="#{nurse.round.title}">Обход</h1>
+                <p class="text-muted" th:text="#{nurse.round.subtitle}">Введение препаратов пациентам</p>
+            </div>
+            <div class="header-right">
+                <span class="badge bg-info me-2" th:text="#{nurse.round.date} + ': ' + ${#temporals.format(currentDate, 'dd.MM.yyyy')}">
+                    Дата: 17.01.2024
+                </span>
+                <button
+                    th:if="${!roundCompleted}"
+                    type="button"
+                    class="btn btn-success"
+                    onclick="showCompleteRoundModal()">
+                    <i class="fas fa-check"></i> <span th:text="#{nurse.round.complete}">Завершить обход</span>
+                </button>
+                <span th:if="${roundCompleted}" class="badge bg-success" style="font-size: 1rem; padding: 0.5rem 1rem;">
+                    <i class="fas fa-check-circle"></i> <span th:text="#{nurse.round.completed}">Обход завершен</span>
+                </span>
+            </div>
+        </div>
+
+        <div th:replace="fragments/layout :: alerts"></div>
+
+        <div id="alertContainer"></div>
+
+        <div th:if="${patients.isEmpty()}" class="card">
+            <div class="card-body">
+                <div class="empty-state">
+                    <i class="fas fa-prescription-bottle-alt fa-3x text-muted mb-3"></i>
+                    <p class="text-muted" th:text="#{nurse.round.empty}">Нет препаратов для введения сегодня</p>
+                </div>
+            </div>
+        </div>
+
+        <div th:unless="${patients.isEmpty()}">
+            <div th:each="patient : ${patients}" class="card mb-3">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user text-primary"></i>
+                        <span th:text="${patient.patientFullName}">Иванов Иван Иванович</span>
+                        <span class="text-muted ms-2" style="font-size: 0.9rem;">
+                            (<span th:text="#{medical.history.diagnosis}">Диагноз</span>: <span th:text="${patient.diagnosis}">Грипп</span>)
+                        </span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div th:if="${patient.medications.isEmpty()}" class="text-muted">
+                        <span th:text="#{nurse.round.no.medications}">Нет препаратов на сегодня</span>
+                    </div>
+                    <table th:unless="${patient.medications.isEmpty()}" class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th th:text="#{medication.name}">Препарат</th>
+                                <th th:text="#{medication.frequency}">Кратность</th>
+                                <th th:text="#{medication.description}">Описание</th>
+                                <th th:text="#{nurse.round.administration}">Введение</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="medication : ${patient.medications}">
+                                <td>
+                                    <strong th:text="${medication.medicationName}">Аспирин</strong>
+                                </td>
+                                <td th:text="${medication.frequency}">2 раза в день</td>
+                                <td th:text="${medication.description ?: '-'}">После еды</td>
+                                <td>
+                                    <div class="d-flex gap-3">
+                                        <div
+                                            th:each="admin : ${medication.administrations}"
+                                            class="form-check">
+                                            <input
+                                                class="form-check-input medication-checkbox"
+                                                type="checkbox"
+                                                th:id="'check_' + ${medication.medicalHistoryMedicationId} + '_' + ${admin.administrationNumber}"
+                                                th:checked="${admin.administered}"
+                                                th:disabled="${roundCompleted}"
+                                                th:data-medication-id="${medication.medicalHistoryMedicationId}"
+                                                th:data-admin-number="${admin.administrationNumber}"
+                                                onchange="handleCheckboxChange(this)">
+                                            <label
+                                                class="form-check-label"
+                                                th:for="'check_' + ${medication.medicalHistoryMedicationId} + '_' + ${admin.administrationNumber}">
+                                                <span th:text="${admin.administrationNumber}">1</span>
+                                                <small
+                                                    th:if="${admin.administered}"
+                                                    class="text-muted d-block"
+                                                    th:text="'(' + ${#temporals.format(admin.administrationTime, 'HH:mm')} + ')'">
+                                                    (10:30)
+                                                </small>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal for completing round -->
+    <div class="modal fade" id="completeRoundModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" th:text="#{nurse.round.complete.title}">Завершить обход</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p th:text="#{nurse.round.complete.confirm}">Вы уверены что хотите завершить обход за сегодня?</p>
+                    <p class="text-muted small" th:text="#{nurse.round.complete.warning}">
+                        После завершения вы не сможете вносить изменения в обход за этот день.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" th:text="#{button.cancel}">
+                        Отменить
+                    </button>
+                    <button type="button" class="btn btn-success" onclick="completeRound()" th:text="#{button.confirm}">
+                        Подтвердить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="fragments/layout :: scripts"></div>
+
+    <script th:inline="javascript">
+        const roundCompleted = /*[[${roundCompleted}]]*/ false;
+
+        function showCompleteRoundModal() {
+            const modal = new bootstrap.Modal(document.getElementById('completeRoundModal'));
+            modal.show();
+        }
+
+        function handleCheckboxChange(checkbox) {
+            if (roundCompleted) {
+                showAlert('error', /*[[#{nurse.round.already.completed}]]*/ 'Обход уже завершен');
+                checkbox.checked = !checkbox.checked;
+                return;
+            }
+
+            const medicationId = checkbox.dataset.medicationId;
+            const adminNumber = checkbox.dataset.adminNumber;
+            const administered = checkbox.checked;
+
+            // Disable checkbox while processing
+            checkbox.disabled = true;
+
+            fetch('/nurse/api/mark-medication', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    medicalHistoryMedicationId: parseInt(medicationId),
+                    administrationNumber: parseInt(adminNumber),
+                    administered: administered
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('success', administered ?
+                        /*[[#{nurse.medication.marked}]]*/ 'Препарат отмечен как введенный' :
+                        /*[[#{nurse.medication.unmarked}]]*/ 'Отметка снята');
+
+                    // Reload page to update times
+                    if (administered) {
+                        setTimeout(() => location.reload(), 500);
+                    }
+                } else {
+                    showAlert('error', data.message);
+                    checkbox.checked = !checkbox.checked;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showAlert('error', /*[[#{nurse.error.occurred}]]*/ 'Произошла ошибка');
+                checkbox.checked = !checkbox.checked;
+            })
+            .finally(() => {
+                checkbox.disabled = false;
+            });
+        }
+
+        function completeRound() {
+            fetch('/nurse/api/complete-round', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('success', /*[[#{nurse.round.completed.success}]]*/ 'Обход успешно завершен');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showAlert('error', data.message);
+                }
+
+                const modal = bootstrap.Modal.getInstance(document.getElementById('completeRoundModal'));
+                modal.hide();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showAlert('error', /*[[#{nurse.error.occurred}]]*/ 'Произошла ошибка');
+            });
+        }
+
+        function showAlert(type, message) {
+            const alertContainer = document.getElementById('alertContainer');
+            const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+            const iconClass = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+
+            const alert = document.createElement('div');
+            alert.className = `alert-custom ${alertClass}`;
+            alert.innerHTML = `
+                <i class="fas ${iconClass}"></i>
+                <span>${message}</span>
+            `;
+
+            alertContainer.innerHTML = '';
+            alertContainer.appendChild(alert);
+
+            setTimeout(() => {
+                alert.style.opacity = '0';
+                setTimeout(() => alert.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

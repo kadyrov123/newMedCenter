@@ -53,6 +53,7 @@ public class User {
 
     public enum Role {
         ADMIN,
-        DOCTOR
+        DOCTOR,
+        NURSE
     }
 }

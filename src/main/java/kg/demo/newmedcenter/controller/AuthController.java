@@ -25,6 +25,9 @@ public class AuthController {
         if (authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) {
             return "redirect:/admin/doctors";
+        } else if (authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_NURSE"))) {
+            return "redirect:/nurse/patients";
         } else {
             return "redirect:/doctor/patients";
         }

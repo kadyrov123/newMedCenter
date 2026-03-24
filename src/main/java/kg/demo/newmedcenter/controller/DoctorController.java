@@ -73,7 +73,7 @@ public class DoctorController {
             patientService.createPatient(patientDto);
             String message = messageSource.getMessage("success.patient.created", null, LocaleContextHolder.getLocale());
             redirectAttributes.addFlashAttribute("successMessage", message);
-            return "redirect:/doctor/patients";
+            return "redirect:/doctor/medical-history/patients";
         } catch (Exception e) {
             model.addAttribute("errorMessage", e.getMessage());
             model.addAttribute("genders", Patient.Gender.values());

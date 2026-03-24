@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(#{medicalhistory.form.title})}"></head>
+<body>
+    <nav th:replace="~{fragments/layout :: navbar}"></nav>
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="main-wrapper">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div style="margin-bottom: 24px;">
+            <a th:href="@{/doctor/medical-history/patients/{id}(id=${patient.id})}" class="btn-secondary-custom">
+                <i class="fas fa-arrow-left"></i>
+                <span th:text="#{common.back}">Назад</span>
+            </a>
+        </div>
+
+        <div class="page-header">
+            <h1 class="page-title" th:text="${isEdit} ? #{medicalhistory.form.edit} : #{medicalhistory.form.new}">
+                Новая история болезни
+            </h1>
+        </div>
+
+        <!-- Информация о пациенте -->
+        <div style="background: white; border-radius: 12px; padding: 24px; box-shadow: var(--card-shadow); margin-bottom: 24px;">
+            <h4 style="margin: 0 0 16px 0; color: var(--text-dark); font-size: 16px;">
+                <i class="fas fa-user"></i> <span th:text="#{medicalhistory.patient.info}">Информация о пациенте</span>
+            </h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                <div>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-light);" th:text="#{patients.fullname}">ФИО</p>
+                    <p style="margin: 4px 0 0 0; font-weight: 500;" th:text="${patient.fullName}">Имя пациента</p>
+                </div>
+                <div>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-light);" th:text="#{patients.dob}">Дата рождения</p>
+                    <p style="margin: 4px 0 0 0; font-weight: 500;" th:text="${#temporals.format(patient.dateOfBirth, 'yyyy-MM-dd')}">1990-01-01</p>
+                </div>
+                <div>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-light);" th:text="#{patients.gender}">Пол</p>
+                    <p style="margin: 4px 0 0 0; font-weight: 500;" th:text="${patient.gender}">MALE</p>
+                </div>
+                <div>
+                    <p style="margin: 0; font-size: 13px; color: var(--text-light);" th:text="#{patients.phone}">Телефон</p>
+                    <p style="margin: 4px 0 0 0; font-weight: 500;" th:text="${patient.phoneNumber}">+1234567890</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Форма истории болезни -->
+        <form th:action="${isEdit} ? @{/doctor/medical-history/{id}/edit(id=${medicalHistoryDto.id})} : @{/doctor/medical-history/patients/{id}/new(id=${patient.id})}"
+              method="post" th:object="${medicalHistoryDto}">
+
+            <input type="hidden" th:field="*{patientId}">
+
+            <div style="background: white; border-radius: 12px; padding: 24px; box-shadow: var(--card-shadow); margin-bottom: 24px;">
+                <h4 style="margin: 0 0 24px 0; color: var(--text-dark); font-size: 16px;">
+                    <i class="fas fa-calendar-alt"></i> <span th:text="#{medicalhistory.period.info}">Период лечения</span>
+                </h4>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                    <div class="form-group">
+                        <label th:for="startDate" th:text="#{medicalhistory.startdate}">Дата начала</label>
+                        <input type="date" class="form-control" id="startDate" th:field="*{startDate}" required onchange="updateDateColumns()">
+                        <div class="error-message" th:if="${#fields.hasErrors('startDate')}" th:errors="*{startDate}"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label th:for="endDate" th:text="#{medicalhistory.enddate}">Дата окончания</label>
+                        <input type="date" class="form-control" id="endDate" th:field="*{endDate}" required onchange="updateDateColumns()">
+                        <div class="error-message" th:if="${#fields.hasErrors('endDate')}" th:errors="*{endDate}"></div>
+                    </div>
+
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label th:for="diagnosis" th:text="#{medicalhistory.diagnosis}">Диагноз</label>
+                        <input type="text" class="form-control" id="diagnosis" th:field="*{diagnosis}" maxlength="200">
+                        <div class="error-message" th:if="${#fields.hasErrors('diagnosis')}" th:errors="*{diagnosis}"></div>
+                    </div>
+
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label th:for="notes" th:text="#{medicalhistory.notes}">Примечания</label>
+                        <textarea class="form-control" id="notes" th:field="*{notes}" rows="3"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Таблица препаратов -->
+            <div style="background: white; border-radius: 12px; padding: 24px; box-shadow: var(--card-shadow); margin-bottom: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h4 style="margin: 0; color: var(--text-dark); font-size: 16px;">
+                        <i class="fas fa-pills"></i> <span th:text="#{medicalhistory.medications}">Препараты</span>
+                    </h4>
+                    <button type="button" class="btn-primary-custom" onclick="openMedicationModal()">
+                        <i class="fas fa-plus"></i> <span th:text="#{medicalhistory.add.medication}">Добавить препарат</span>
+                    </button>
+                </div>
+
+                <div id="medicationsTableContainer" style="overflow-x: auto;">
+                    <table class="custom-table" id="medicationsTable">
+                        <thead>
+                            <tr id="tableHeaderRow">
+                                <th th:text="#{medicalhistory.medication.name}">Препарат</th>
+                                <th th:text="#{medicalhistory.frequency}">Кратность</th>
+                                <th th:text="#{common.actions}">Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="medicationsTableBody">
+                            <tr id="emptyRow">
+                                <td colspan="100" style="text-align: center; padding: 40px; color: var(--text-gray);">
+                                    <i class="fas fa-pills" style="font-size: 48px; color: var(--text-light); margin-bottom: 12px; display: block;"></i>
+                                    <span th:text="#{medicalhistory.no.medications}">Нет добавленных препаратов</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <a th:href="@{/doctor/medical-history/patients/{id}(id=${patient.id})}" class="btn-secondary-custom">
+                    <span th:text="#{common.cancel}">Отменить</span>
+                </a>
+                <button type="submit" class="btn-primary-custom">
+                    <i class="fas fa-save"></i>
+                    <span th:text="${isEdit} ? #{common.save} : #{common.create}">Сохранить</span>
+                </button>
+            </div>
+        </form>
+    </main>
+
+    <!-- Модальное окно для добавления препарата -->
+    <div id="medicationModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
+        <div style="background: white; border-radius: 12px; padding: 24px; width: 90%; max-width: 500px; box-shadow: var(--card-shadow);">
+            <h4 style="margin: 0 0 24px 0; color: var(--text-dark);">
+                <i class="fas fa-pills"></i> <span th:text="#{medicalhistory.add.medication}">Добавить препарат</span>
+            </h4>
+
+            <div class="form-group">
+                <label for="modalMedicationId" th:text="#{medicalhistory.medication}">Препарат</label>
+                <select id="modalMedicationId" class="form-control" required>
+                    <option value="" th:text="#{medicalhistory.select.medication}">Выберите препарат</option>
+                    <option th:each="medication : ${medications}" th:value="${medication.id}" th:text="${medication.name}">Препарат</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="modalFrequency" th:text="#{medicalhistory.frequency}">Кратность</label>
+                <input type="text" id="modalFrequency" class="form-control" required maxlength="100"
+                       th:placeholder="#{medicalhistory.frequency.placeholder}">
+            </div>
+
+            <div class="form-group">
+                <label for="modalDescription" th:text="#{medicalhistory.description}">Описание</label>
+                <textarea id="modalDescription" class="form-control" rows="3" maxlength="500"></textarea>
+            </div>
+
+            <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+                <button type="button" class="btn-secondary-custom" onclick="closeMedicationModal()">
+                    <span th:text="#{common.cancel}">Отменить</span>
+                </button>
+                <button type="button" class="btn-primary-custom" onclick="addMedicationToTable()">
+                    <i class="fas fa-plus"></i> <span th:text="#{common.add}">Добавить</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+
+    <script th:inline="javascript">
+        let medications = /*[[${medications}]]*/ [];
+        let medicationsList = [];
+        let medicationIdCounter = 0;
+        let currentDates = [];
+
+        function openMedicationModal() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+
+            if (!startDate || !endDate) {
+                alert('Пожалуйста, сначала выберите даты начала и окончания лечения');
+                return;
+            }
+
+            document.getElementById('medicationModal').style.display = 'flex';
+            document.getElementById('modalMedicationId').value = '';
+            document.getElementById('modalFrequency').value = '';
+            document.getElementById('modalDescription').value = '';
+        }
+
+        function closeMedicationModal() {
+            document.getElementById('medicationModal').style.display = 'none';
+        }
+
+        function addMedicationToTable() {
+            const medicationId = document.getElementById('modalMedicationId').value;
+            const frequency = document.getElementById('modalFrequency').value.trim();
+            const description = document.getElementById('modalDescription').value.trim();
+
+            if (!medicationId || !frequency) {
+                alert('Пожалуйста, заполните обязательные поля');
+                return;
+            }
+
+            const medication = medications.find(m => m.id == medicationId);
+            if (!medication) {
+                alert('Препарат не найден');
+                return;
+            }
+
+            const newMedication = {
+                tempId: medicationIdCounter++,
+                medicationId: medication.id,
+                medicationName: medication.name,
+                frequency: frequency,
+                description: description,
+                scheduleDates: []
+            };
+
+            medicationsList.push(newMedication);
+            updateMedicationsTable();
+            closeMedicationModal();
+        }
+
+        function removeMedication(tempId) {
+            if (confirm('Вы уверены, что хотите удалить этот препарат?')) {
+                medicationsList = medicationsList.filter(m => m.tempId !== tempId);
+                updateMedicationsTable();
+            }
+        }
+
+        function toggleScheduleDate(tempId, dateStr) {
+            const medication = medicationsList.find(m => m.tempId === tempId);
+            if (!medication) return;
+
+            const index = medication.scheduleDates.indexOf(dateStr);
+            if (index > -1) {
+                medication.scheduleDates.splice(index, 1);
+            } else {
+                medication.scheduleDates.push(dateStr);
+            }
+
+            // Обновляем таблицу для отражения изменений в hidden inputs
+            updateMedicationsTable();
+        }
+
+        function updateDateColumns() {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const headerRow = document.getElementById('tableHeaderRow');
+
+            if (!startDate || !endDate) {
+                // Сбросить заголовок таблицы до исходного состояния
+                headerRow.innerHTML = `
+                    <th>Препарат</th>
+                    <th>Кратность</th>
+                    <th>Действия</th>
+                `;
+                currentDates = [];
+                updateMedicationsTable();
+                return;
+            }
+
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+
+            if (start > end) {
+                alert('Дата начала не может быть позже даты окончания');
+                document.getElementById('endDate').value = '';
+                return;
+            }
+
+            // Генерируем массив дат
+            const dates = [];
+            let current = new Date(start);
+            while (current <= end) {
+                dates.push(new Date(current).toISOString().split('T')[0]);
+                current.setDate(current.getDate() + 1);
+            }
+
+            currentDates = dates;
+
+            // Обновляем заголовок таблицы с колонками дат
+            let headerHtml = `
+                <th>Препарат</th>
+                <th>Кратность</th>
+            `;
+
+            dates.forEach(date => {
+                headerHtml += `<th style="min-width: 80px; text-align: center;">${formatDate(date)}</th>`;
+            });
+
+            headerHtml += `<th>Действия</th>`;
+
+            headerRow.innerHTML = headerHtml;
+
+            // Обновляем таблицу препаратов
+            updateMedicationsTable();
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            return `${day}.${month}`;
+        }
+
+        function updateMedicationsTable() {
+            const tbody = document.getElementById('medicationsTableBody');
+            const emptyRow = document.getElementById('emptyRow');
+
+            if (medicationsList.length === 0) {
+                emptyRow.style.display = '';
+                return;
+            }
+
+            emptyRow.style.display = 'none';
+
+            let html = '';
+            medicationsList.forEach((med, index) => {
+                html += `<tr>`;
+
+                // Препарат
+                html += `<td>
+                    <input type="hidden" name="medications[${index}].medicationId" value="${med.medicationId}">
+                    <input type="hidden" name="medications[${index}].frequency" value="${escapeHtml(med.frequency)}">
+                    <input type="hidden" name="medications[${index}].description" value="${escapeHtml(med.description)}">
+                    ${escapeHtml(med.medicationName)}
+                </td>`;
+
+                // Кратность
+                html += `<td>${escapeHtml(med.frequency)}</td>`;
+
+                // Чекбоксы для каждой даты
+                currentDates.forEach((date) => {
+                    const isChecked = med.scheduleDates.includes(date);
+                    const checkboxId = `checkbox_${med.tempId}_${date}`;
+                    html += `<td style="text-align: center;">
+                        <input type="checkbox"
+                               id="${checkboxId}"
+                               ${isChecked ? 'checked' : ''}
+                               onchange="toggleScheduleDate(${med.tempId}, '${date}')"
+                               style="width: 18px; height: 18px; cursor: pointer;">
+                    </td>`;
+                });
+
+                // Кнопка удаления
+                html += `<td>
+                    <button type="button" class="btn-secondary-custom"
+                            style="padding: 6px 12px; font-size: 13px; background: var(--danger-color); border-color: var(--danger-color);"
+                            onclick="removeMedication(${med.tempId})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>`;
+
+                html += `</tr>`;
+
+                // Добавляем hidden inputs для scheduleDates
+                html += `<tr style="display: none;">`;
+                med.scheduleDates.forEach((date, dateIndex) => {
+                    html += `<td><input type="hidden" name="medications[${index}].scheduleDates[${dateIndex}]" value="${date}"></td>`;
+                });
+                html += `</tr>`;
+            });
+
+            // Удаляем все строки кроме emptyRow
+            Array.from(tbody.children).forEach(child => {
+                if (child.id !== 'emptyRow') {
+                    child.remove();
+                }
+            });
+
+            tbody.insertAdjacentHTML('beforeend', html);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Загрузка существующих данных при редактировании
+        function loadExistingData() {
+            const isEdit = /*[[${isEdit}]]*/ false;
+            if (!isEdit) return;
+
+            const medicalHistoryDto = /*[[${medicalHistoryDto}]]*/ null;
+            if (!medicalHistoryDto || !medicalHistoryDto.medications) return;
+
+            // Загружаем существующие препараты
+            medicalHistoryDto.medications.forEach(medDto => {
+                const medication = {
+                    tempId: medicationIdCounter++,
+                    medicationId: medDto.medicationId,
+                    medicationName: medDto.medicationName,
+                    frequency: medDto.frequency,
+                    description: medDto.description || '',
+                    scheduleDates: medDto.scheduleDates || []
+                };
+                medicationsList.push(medication);
+            });
+
+            // Обновляем таблицу после загрузки данных
+            updateMedicationsTable();
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Проверяем, есть ли уже выбранные даты
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+
+            if (startDate && endDate) {
+                updateDateColumns();
+            }
+
+            // Загружаем существующие данные при редактировании
+            loadExistingData();
+        });
+    </script>
+</body>
+</html>

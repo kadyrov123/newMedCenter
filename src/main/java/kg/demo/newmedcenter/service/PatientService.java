@@ -1,6 +1,7 @@
 package kg.demo.newmedcenter.service;
 
 import kg.demo.newmedcenter.dto.PatientDto;
+import kg.demo.newmedcenter.dto.QuickCreatePatientDto;
 import kg.demo.newmedcenter.entity.Patient;
 import kg.demo.newmedcenter.repository.PatientRepository;
 import lombok.RequiredArgsConstructor;
@@ -11,7 +12,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -84,6 +87,26 @@ public class PatientService {
         patient.setAddress(patientDto.getAddress());
 
         return patientRepository.save(patient);
+    }
+
+    @Transactional
+    public PatientDto quickCreatePatient(QuickCreatePatientDto dto) {
+        Patient patient = new Patient();
+        patient.setFullName(dto.getFullName().trim());
+        patient.setGender(dto.getGender());
+        patient.setDateOfBirth(LocalDate.now().minusYears(dto.getAge()));
+        patient.setPin(generateUniquePin());
+
+        Patient saved = patientRepository.save(patient);
+        return convertToDto(saved);
+    }
+
+    private String generateUniquePin() {
+        String pin;
+        do {
+            pin = UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
+        } while (patientRepository.existsByPin(pin));
+        return pin;
     }
 
     @Transactional(readOnly = true)
